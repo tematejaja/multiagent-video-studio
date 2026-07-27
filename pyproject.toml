@@ -1,0 +1,90 @@
+[project]
+name = "multiagent-video-studio"
+version = "0.1.0"
+description = "Sistema multiagéntico de edición de video"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.7.0",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13.0",
+    "httpx>=0.27.0",
+    "structlog>=24.1.0",
+    "python-dotenv>=1.0.0",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0.1",
+    "opentimelineio>=0.18.0",
+    "temporalio>=1.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+    "mypy>=1.10.0",
+    "httpx",
+    "types-pyyaml>=6.0.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "apps",
+    "agents",
+    "domain",
+    "workers",
+    "skills",
+    "timeline",
+    "subtitles",
+    "workflows",
+    "schemas",
+    "policies",
+    "context",
+    "observability",
+    "evals",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "TCH"]
+ignore = []
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "domain",
+    "workers",
+    "agents",
+    "skills",
+    "timeline",
+    "subtitles",
+    "workflows",
+    "schemas",
+    "policies",
+    "context",
+    "observability",
+]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["opentimelineio.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

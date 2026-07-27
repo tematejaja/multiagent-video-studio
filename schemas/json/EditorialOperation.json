@@ -1,0 +1,69 @@
+{
+  "additionalProperties": false,
+  "description": "Represents a single atomic editorial modification to be applied to an OTIO timeline.",
+  "properties": {
+    "op_id": {
+      "description": "Unique ID for this editorial operation.",
+      "title": "Op Id",
+      "type": "string"
+    },
+    "operation_type": {
+      "description": "Type of editorial operation to perform.",
+      "enum": [
+        "insert",
+        "remove",
+        "trim",
+        "move",
+        "replace"
+      ],
+      "title": "Operation Type",
+      "type": "string"
+    },
+    "target_track": {
+      "description": "Name or index of the timeline track (e.g., 'video_0', 'audio_0').",
+      "title": "Target Track",
+      "type": "string"
+    },
+    "start_ms": {
+      "description": "Start time in milliseconds on the base timeline.",
+      "minimum": 0,
+      "title": "Start Ms",
+      "type": "integer"
+    },
+    "end_ms": {
+      "description": "End time in milliseconds on the base timeline.",
+      "minimum": 0,
+      "title": "End Ms",
+      "type": "integer"
+    },
+    "target_start_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Target destination start timestamp for 'move' or 'insert' operations.",
+      "title": "Target Start Ms"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "description": "Additional key-value parameters for the operation.",
+      "title": "Parameters",
+      "type": "object"
+    }
+  },
+  "required": [
+    "op_id",
+    "operation_type",
+    "target_track",
+    "start_ms",
+    "end_ms"
+  ],
+  "title": "EditorialOperation",
+  "type": "object"
+}

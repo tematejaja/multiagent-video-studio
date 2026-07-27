@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "ReasonCode": {
+      "description": "Reason codes explaining why an editorial operation or subtitle edit was proposed.",
+      "enum": [
+        "REMOVE_FILLER_WORD",
+        "REMOVE_SILENCE",
+        "FIX_ASR_ERROR",
+        "TIGHTEN_PACING",
+        "CENSOR_PROFANITY",
+        "LOCALIZE_IDIOM",
+        "ADHERE_TO_DURATION",
+        "CLARIFY_MEANING",
+        "USER_REQUEST"
+      ],
+      "title": "ReasonCode",
+      "type": "string"
+    },
+    "SemanticRisk": {
+      "description": "Semantic risk levels for editorial proposals and subtitle edits per ADR 0004.",
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "title": "SemanticRisk",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Audit log entry recording a modification to a SubtitleUnit's display_text.",
+  "properties": {
+    "change_id": {
+      "description": "Unique ID for this change record.",
+      "title": "Change Id",
+      "type": "string"
+    },
+    "timestamp": {
+      "description": "ISO 8601 timestamp of when the change occurred.",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "author_agent": {
+      "description": "Identifier of author agent or user (e.g., subtitle-linguistic-editor).",
+      "title": "Author Agent",
+      "type": "string"
+    },
+    "previous_display_text": {
+      "description": "The display_text prior to this edit.",
+      "title": "Previous Display Text",
+      "type": "string"
+    },
+    "new_display_text": {
+      "description": "The new display_text after this edit.",
+      "title": "New Display Text",
+      "type": "string"
+    },
+    "reason_code": {
+      "$ref": "#/$defs/ReasonCode",
+      "description": "Reason why the change was made."
+    },
+    "semantic_risk": {
+      "$ref": "#/$defs/SemanticRisk",
+      "description": "Assessed semantic risk level of this specific change."
+    }
+  },
+  "required": [
+    "change_id",
+    "timestamp",
+    "author_agent",
+    "previous_display_text",
+    "new_display_text",
+    "reason_code",
+    "semantic_risk"
+  ],
+  "title": "SubtitleChange",
+  "type": "object"
+}

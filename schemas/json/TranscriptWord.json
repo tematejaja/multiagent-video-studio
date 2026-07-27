@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "description": "Represents a single word or audio event from the ASR transcription.",
+  "properties": {
+    "word_id": {
+      "description": "Unique identifier for this word index (e.g., 'w_001').",
+      "title": "Word Id",
+      "type": "string"
+    },
+    "text": {
+      "description": "Literal string text of the word or audio event description.",
+      "title": "Text",
+      "type": "string"
+    },
+    "start_ms": {
+      "description": "Start timestamp in milliseconds.",
+      "minimum": 0,
+      "title": "Start Ms",
+      "type": "integer"
+    },
+    "end_ms": {
+      "description": "End timestamp in milliseconds.",
+      "minimum": 0,
+      "title": "End Ms",
+      "type": "integer"
+    },
+    "confidence": {
+      "description": "ASR confidence score between 0.0 and 1.0.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "speaker_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Diarized speaker identifier (e.g., 'speaker_0').",
+      "title": "Speaker Id"
+    },
+    "word_type": {
+      "default": "word",
+      "description": "Type of token produced by Scribe v2.",
+      "enum": [
+        "word",
+        "spacing",
+        "audio_event"
+      ],
+      "title": "Word Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "word_id",
+    "text",
+    "start_ms",
+    "end_ms",
+    "confidence"
+  ],
+  "title": "TranscriptWord",
+  "type": "object"
+}

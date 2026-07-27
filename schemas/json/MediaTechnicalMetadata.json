@@ -1,0 +1,90 @@
+{
+  "additionalProperties": false,
+  "description": "Technical properties of a media stream extracted via ffprobe inspector.",
+  "properties": {
+    "duration_ms": {
+      "description": "Duration of the media in milliseconds.",
+      "exclusiveMinimum": 0,
+      "title": "Duration Ms",
+      "type": "integer"
+    },
+    "width": {
+      "description": "Video width in pixels.",
+      "exclusiveMinimum": 0,
+      "title": "Width",
+      "type": "integer"
+    },
+    "height": {
+      "description": "Video height in pixels.",
+      "exclusiveMinimum": 0,
+      "title": "Height",
+      "type": "integer"
+    },
+    "fps": {
+      "description": "Frames per second (e.g., 23.976, 24.0, 29.97, 30.0, 60.0).",
+      "exclusiveMinimum": 0.0,
+      "title": "Fps",
+      "type": "number"
+    },
+    "video_codec": {
+      "description": "Video codec name (e.g., 'h264', 'hevc', 'prores').",
+      "title": "Video Codec",
+      "type": "string"
+    },
+    "audio_codec": {
+      "description": "Audio codec name (e.g., 'aac', 'pcm_s16le', 'mp3').",
+      "title": "Audio Codec",
+      "type": "string"
+    },
+    "audio_sample_rate": {
+      "description": "Audio sample rate in Hz (e.g., 48000, 44100).",
+      "exclusiveMinimum": 0,
+      "title": "Audio Sample Rate",
+      "type": "integer"
+    },
+    "audio_channels": {
+      "description": "Number of audio channels (e.g., 1 for mono, 2 for stereo).",
+      "exclusiveMinimum": 0,
+      "title": "Audio Channels",
+      "type": "integer"
+    },
+    "loudness_integrated_lufs": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Integrated loudness measured in LUFS per EBU R128.",
+      "title": "Loudness Integrated Lufs"
+    },
+    "true_peak_dbfs": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Maximum true peak measured in dBFS.",
+      "title": "True Peak Dbfs"
+    }
+  },
+  "required": [
+    "duration_ms",
+    "width",
+    "height",
+    "fps",
+    "video_codec",
+    "audio_codec",
+    "audio_sample_rate",
+    "audio_channels"
+  ],
+  "title": "MediaTechnicalMetadata",
+  "type": "object"
+}

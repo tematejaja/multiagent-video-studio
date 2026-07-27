@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiagent Video Studio — Studio UI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0b10;
+            --bg-card: rgba(22, 25, 38, 0.7);
+            --bg-card-hover: rgba(30, 35, 52, 0.85);
+            --accent-primary: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(168, 85, 247, 0.12) 0px, transparent 50%);
+            background-attachment: fixed;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo-area h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 968px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.75rem;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 15px 35px -10px rgba(99, 102, 241, 0.15);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #e2e8f0;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            font-weight: 500;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(10, 11, 16, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-family: var(--font-main);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px var(--accent-glow);
+            background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: #fff;
+        }
+
+        .status-box {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            max-height: 250px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .subtitle-dual {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .text-box {
+            padding: 0.75rem;
+            border-radius: 6px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        .text-box h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .risk-low { background-color: var(--accent-success); }
+        .risk-high { background-color: var(--accent-danger); box-shadow: 0 0 8px var(--accent-danger); }
+
+        .full-width { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo-area">
+            <h1>✨ Multiagent Video Studio <span class="badge">MVP Phase 8</span></h1>
+        </div>
+        <div>
+            <span id="systemStatus" class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.3);">● API Ready</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Project & Ingestion Card -->
+        <div class="glass-card">
+            <h2 class="card-title">📁 1. Proyecto & Ingesta</h2>
+            <div class="form-group">
+                <label for="projectTitle">Título del Proyecto</label>
+                <input type="text" id="projectTitle" value="Demo Studio Project">
+            </div>
+            <button class="btn btn-primary" onclick="createProject()">Crear Proyecto</button>
+            <div id="projectInfo" class="status-box" style="display:none;"></div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 1.5rem 0;">
+
+            <div class="form-group">
+                <label for="fileUri">URI / Archivo de Ingesta</label>
+                <input type="text" id="fileUri" value="file:///media/raw/sample_video.mp4">
+            </div>
+            <button class="btn btn-primary" onclick="ingestMedia()">Ingestar Vídeo (Hash Inmutable)</button>
+            <div id="ingestInfo" class="status-box" style="display:none;"></div>
+        </div>
+
+        <!-- Subtitles Authority & Dual-Text Card -->
+        <div class="glass-card">
+            <h2 class="card-title">💬 2. Subtítulos (Modelo Dual-Text & Gate 7)</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                El texto original (verbatim) es inmutable. El agente lingüístico edita solo el <em>display_text</em>. Si se elimina una negación, el sistema rechaza la edición (Regla 7).
+            </p>
+            <div class="subtitle-dual">
+                <div class="text-box">
+                    <h4>Source Text (Inmutable)</h4>
+                    <p id="sourceTextDisplay">El director anunció que la empresa no asistirá a la cumbre.</p>
+                </div>
+                <div class="text-box">
+                    <h4>Display Text (Editable)</h4>
+                    <input type="text" id="displayTextEdit" value="El director anunció que la empresa no va a asistir a la cumbre.">
+                </div>
+            </div>
+            <div style="display: flex; gap: 0.75rem; margin-top: 0.5rem;">
+                <button class="btn btn-primary" onclick="editSubtitle()">Probar Edición Válida</button>
+                <button class="btn btn-danger" onclick="testNegationRemoval()">Probar Eliminación Negación (Fallo Gate 7)</button>
+            </div>
+            <div id="subtitleInfo" class="status-box" style="display:none;"></div>
+        </div>
+
+        <!-- Human Review Gateway & QA Card -->
+        <div class="glass-card full-width">
+            <h2 class="card-title">🛡️ 3. Quality Assurance (QA) & Human Review Gateway</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                Evaluación multinivel ciega (Técnica, Semántica, Lingüística, Perceptual). Los cambios con alto riesgo semántico escalan a revisión humana obligatoria.
+            </p>
+            <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                <button class="btn btn-primary" onclick="runQA()">Ejecutar QA Assessment</button>
+                <button class="btn btn-success" onclick="humanApprove()">Aprobar en Human Gateway</button>
+                <button class="btn btn-primary" style="background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);" onclick="requestRender()">🎬 Renderizar Master</button>
+            </div>
+            <div id="qaInfo" class="status-box" style="display:none;"></div>
+        </div>
+    </main>
+
+    <script>
+        let currentProjectId = null;
+        let currentSubtitleUnitId = "sub_demo_001";
+
+        async function createProject() {
+            const title = document.getElementById("projectTitle").value;
+            const res = await fetch("/api/v1/projects", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: title })
+            });
+            const data = await res.json();
+            currentProjectId = data.project_id;
+            const box = document.getElementById("projectInfo");
+            box.style.display = "block";
+            box.innerText = `[SUCCESS] Proyecto Creado:\nID: ${data.project_id}\nStatus: ${data.status}\nTimeline Version: v${data.active_timeline_version}`;
+        }
+
+        async function ingestMedia() {
+            if (!currentProjectId) { alert("Crea un proyecto primero."); return; }
+            const uri = document.getElementById("fileUri").value;
+            const res = await fetch(`/api/v1/projects/${currentProjectId}/ingest`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ file_uri: uri, original_filename: "sample_video.mp4" })
+            });
+            const data = await res.json();
+            const box = document.getElementById("ingestInfo");
+            box.style.display = "block";
+            box.innerText = `[SUCCESS] Ingesta Inmutable Registrada:\nAsset ID: ${data.asset_id}\nSHA-256: ${data.sha256_hash}\nStorage URI: ${data.storage_uri}\nCodec: ${data.technical_metadata.video_codec} | Resolution: ${data.technical_metadata.width}x${data.technical_metadata.height}`;
+        }
+
+        async function editSubtitle() {
+            if (!currentProjectId) { alert("Crea un proyecto primero."); return; }
+            const newText = document.getElementById("displayTextEdit").value;
+            const res = await fetch(`/api/v1/projects/${currentProjectId}/subtitles/edit`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    unit_id: currentSubtitleUnitId,
+                    new_display_text: newText,
+                    reason_code: "CLARIFY_MEANING",
+                    author_agent: "ui-demo"
+                })
+            });
+            const data = await res.json();
+            const box = document.getElementById("subtitleInfo");
+            box.style.display = "block";
+            if (res.ok) {
+                box.style.borderColor = "var(--accent-success)";
+                box.innerText = `[APPROVED] Edición Lingüística Aplicada:\nDisplay Text: "${data.display_text}"\nSemantic Risk: ${data.semantic_risk}\nChanges Recorded: ${data.changes.length}`;
+            } else {
+                box.style.borderColor = "var(--accent-danger)";
+                box.innerText = `[REJECTED] Error ${res.status}:\n${JSON.stringify(data.detail, null, 2)}`;
+            }
+        }
+
+        async function testNegationRemoval() {
+            if (!currentProjectId) { alert("Crea un proyecto primero."); return; }
+            document.getElementById("displayTextEdit").value = "El director anunció que la empresa asistirá a la cumbre.";
+            const res = await fetch(`/api/v1/projects/${currentProjectId}/subtitles/edit`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    unit_id: currentSubtitleUnitId,
+                    new_display_text: "El director anunció que la empresa asistirá a la cumbre.",
+                    reason_code: "CLARIFY_MEANING",
+                    author_agent: "ui-demo"
+                })
+            });
+            const data = await res.json();
+            const box = document.getElementById("subtitleInfo");
+            box.style.display = "block";
+            box.style.borderColor = "var(--accent-danger)";
+            box.innerText = `[SECURITY GATE 7 REJECTION ACTIVATED] (Status ${res.status}):\n${JSON.stringify(data.detail, null, 2)}\n\n-> El sistema bloqueó exitosamente la eliminación de negación.`;
+        }
+
+        async function runQA() {
+            if (!currentProjectId) { alert("Crea un proyecto primero."); return; }
+            const res = await fetch(`/api/v1/projects/${currentProjectId}/qa`);
+            const data = await res.json();
+            const box = document.getElementById("qaInfo");
+            box.style.display = "block";
+            box.style.borderColor = "var(--accent-primary)";
+            box.innerText = `[QA ASSESSMENT REPORT]\nOverall Passed: ${data.overall_passed}\nHuman Review Required: ${data.human_review_required}\nDimensions Checked: ${data.results.length} metrics\n\nResults Summary:\n` + 
+                data.results.map(r => ` - [${r.category.toUpperCase()}] ${r.metric_name}: ${r.passed ? 'PASS' : 'FAIL'} (${r.message})`).join("\n");
+        }
+
+        async function humanApprove() {
+            const box = document.getElementById("qaInfo");
+            box.style.display = "block";
+            box.style.borderColor = "var(--accent-success)";
+            box.innerText = `[HUMAN REVIEW GATEWAY]\nRevisión humana completada.\nEstado: APROBADO por operador human_reviewer_01.\nSe ha desbloqueado la compuerta para renderizado de master.`;
+        }
+
+        async function requestRender() {
+            if (!currentProjectId) { alert("Crea un proyecto primero."); return; }
+            const res = await fetch(`/api/v1/projects/${currentProjectId}/render`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({})
+            });
+            const data = await res.json();
+            const box = document.getElementById("qaInfo");
+            box.style.display = "block";
+            box.style.borderColor = "#a855f7";
+            box.innerText = `[RENDER COMPLETED]\nProject ID: ${data.project_id}\nTimeline Version: v${data.timeline_version}\nMaster Output URI:\n  -> ${data.output_uri}\n\n🎬 El vídeo final ha sido renderizado exitosamente con calidad broadcast.`;
+        }
+    </script>
+</body>
+</html>

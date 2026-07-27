@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "QAResult": {
+      "additionalProperties": false,
+      "description": "Represents the evaluation result of a single quality metric.",
+      "properties": {
+        "metric_name": {
+          "description": "Name of the evaluated metric (e.g., 'loudness_lufs', 'spelling').",
+          "title": "Metric Name",
+          "type": "string"
+        },
+        "category": {
+          "description": "Level or category of the quality assessment.",
+          "enum": [
+            "technical",
+            "semantic",
+            "linguistic",
+            "perceptual"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "passed": {
+          "description": "True if the metric met the required standards/thresholds.",
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "measured_value": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Actual value measured during inspection.",
+          "title": "Measured Value"
+        },
+        "threshold_value": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target threshold or specification limit.",
+          "title": "Threshold Value"
+        },
+        "message": {
+          "description": "Descriptive explanation of the assessment result.",
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric_name",
+        "category",
+        "passed",
+        "message"
+      ],
+      "title": "QAResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Represents a comprehensive multi-metric quality assessment report for an artifact.",
+  "properties": {
+    "assessment_id": {
+      "description": "Unique UUID for this QA assessment report.",
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "ID of the project being evaluated.",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "timeline_version": {
+      "description": "Timeline version evaluated.",
+      "minimum": 1,
+      "title": "Timeline Version",
+      "type": "integer"
+    },
+    "target_artifact_uri": {
+      "description": "URI of the evaluated artifact (video, audio, subtitles, or timeline).",
+      "title": "Target Artifact Uri",
+      "type": "string"
+    },
+    "qa_agent": {
+      "description": "Identifier of QA worker or agent (e.g., technical-qa-worker).",
+      "title": "Qa Agent",
+      "type": "string"
+    },
+    "assessed_at": {
+      "description": "ISO 8601 timestamp of when the assessment completed.",
+      "title": "Assessed At",
+      "type": "string"
+    },
+    "results": {
+      "description": "List of individual metric evaluation results.",
+      "items": {
+        "$ref": "#/$defs/QAResult"
+      },
+      "minItems": 1,
+      "title": "Results",
+      "type": "array"
+    },
+    "overall_passed": {
+      "description": "True if all critical mandatory metrics passed.",
+      "title": "Overall Passed",
+      "type": "boolean"
+    },
+    "human_review_required": {
+      "description": "True if high semantic risk or boundary failures require human escalation.",
+      "title": "Human Review Required",
+      "type": "boolean"
+    },
+    "summary_notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional high-level summary notes.",
+      "title": "Summary Notes"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "project_id",
+    "timeline_version",
+    "target_artifact_uri",
+    "qa_agent",
+    "assessed_at",
+    "results",
+    "overall_passed",
+    "human_review_required"
+  ],
+  "title": "QAAssessment",
+  "type": "object"
+}

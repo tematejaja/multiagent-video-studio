@@ -1,0 +1,74 @@
+{
+  "additionalProperties": false,
+  "description": "Represents a committed, immutable timeline state in the Timeline Commit Service.\n\nEnforces ADR 0005: Every editorial change creates a version pointing to an immutable OTIO file.",
+  "properties": {
+    "version_id": {
+      "description": "Sequential integer version number (1 = initial ingest).",
+      "minimum": 1,
+      "title": "Version Id",
+      "type": "integer"
+    },
+    "project_id": {
+      "description": "ID of the project.",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "parent_version_id": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Parent version ID (None only for version 1).",
+      "title": "Parent Version Id"
+    },
+    "otio_uri": {
+      "description": "Immutable URI pointing to the saved OpenTimelineIO (.otio) file.",
+      "title": "Otio Uri",
+      "type": "string"
+    },
+    "commit_message": {
+      "description": "Description of changes in this commit.",
+      "title": "Commit Message",
+      "type": "string"
+    },
+    "committed_by": {
+      "description": "Service or agent authoring the commit (e.g., 'timeline-commit-service').",
+      "title": "Committed By",
+      "type": "string"
+    },
+    "committed_at": {
+      "description": "ISO 8601 timestamp of when the commit was created.",
+      "title": "Committed At",
+      "type": "string"
+    },
+    "proposal_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "ID of the EditorialProposal that resulted in this commit, if applicable.",
+      "title": "Proposal Id"
+    }
+  },
+  "required": [
+    "version_id",
+    "project_id",
+    "otio_uri",
+    "commit_message",
+    "committed_by",
+    "committed_at"
+  ],
+  "title": "TimelineVersion",
+  "type": "object"
+}

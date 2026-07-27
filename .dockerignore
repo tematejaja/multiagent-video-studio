@@ -1,0 +1,67 @@
+# Git
+.git/
+
+# Docs & Tests
+docs/
+tests/
+evals/
+*.md
+!README.md
+
+# Config
+.editorconfig
+.env*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+build/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Media
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.aac
+*.flac
+*.ogg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+.docker/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+renders/
+outputs/
+temp/
+tmp/
+*.otio.bak
+
+# Database
+*.db
+*.sqlite3

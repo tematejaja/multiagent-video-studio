@@ -1,0 +1,222 @@
+{
+  "$defs": {
+    "ReasonCode": {
+      "description": "Reason codes explaining why an editorial operation or subtitle edit was proposed.",
+      "enum": [
+        "REMOVE_FILLER_WORD",
+        "REMOVE_SILENCE",
+        "FIX_ASR_ERROR",
+        "TIGHTEN_PACING",
+        "CENSOR_PROFANITY",
+        "LOCALIZE_IDIOM",
+        "ADHERE_TO_DURATION",
+        "CLARIFY_MEANING",
+        "USER_REQUEST"
+      ],
+      "title": "ReasonCode",
+      "type": "string"
+    },
+    "SemanticRisk": {
+      "description": "Semantic risk levels for editorial proposals and subtitle edits per ADR 0004.",
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "title": "SemanticRisk",
+      "type": "string"
+    },
+    "SubtitleApproval": {
+      "additionalProperties": false,
+      "description": "Record of formal approval granted to a SubtitleUnit.",
+      "properties": {
+        "approval_id": {
+          "description": "Unique ID for this approval record.",
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "approver": {
+          "description": "Identifier of the validator or human reviewer granting approval.",
+          "title": "Approver",
+          "type": "string"
+        },
+        "approved_at": {
+          "description": "ISO 8601 timestamp of approval.",
+          "title": "Approved At",
+          "type": "string"
+        },
+        "risk_level_approved": {
+          "$ref": "#/$defs/SemanticRisk",
+          "description": "The semantic risk level that was approved."
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional reviewer notes or comments.",
+          "title": "Notes"
+        }
+      },
+      "required": [
+        "approval_id",
+        "approver",
+        "approved_at",
+        "risk_level_approved"
+      ],
+      "title": "SubtitleApproval",
+      "type": "object"
+    },
+    "SubtitleChange": {
+      "additionalProperties": false,
+      "description": "Audit log entry recording a modification to a SubtitleUnit's display_text.",
+      "properties": {
+        "change_id": {
+          "description": "Unique ID for this change record.",
+          "title": "Change Id",
+          "type": "string"
+        },
+        "timestamp": {
+          "description": "ISO 8601 timestamp of when the change occurred.",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "author_agent": {
+          "description": "Identifier of author agent or user (e.g., subtitle-linguistic-editor).",
+          "title": "Author Agent",
+          "type": "string"
+        },
+        "previous_display_text": {
+          "description": "The display_text prior to this edit.",
+          "title": "Previous Display Text",
+          "type": "string"
+        },
+        "new_display_text": {
+          "description": "The new display_text after this edit.",
+          "title": "New Display Text",
+          "type": "string"
+        },
+        "reason_code": {
+          "$ref": "#/$defs/ReasonCode",
+          "description": "Reason why the change was made."
+        },
+        "semantic_risk": {
+          "$ref": "#/$defs/SemanticRisk",
+          "description": "Assessed semantic risk level of this specific change."
+        }
+      },
+      "required": [
+        "change_id",
+        "timestamp",
+        "author_agent",
+        "previous_display_text",
+        "new_display_text",
+        "reason_code",
+        "semantic_risk"
+      ],
+      "title": "SubtitleChange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Represents a synchronized subtitle unit in the dual-text editorial model.\n\nEnforces ADR 0004:\n- source_text is frozen and represents the literal ASR transcription.\n- display_text is the edited version for screen display.\n- Canonical meaning and semantic risk track divergence between source and display.",
+  "properties": {
+    "unit_id": {
+      "description": "Unique UUID for this subtitle unit.",
+      "title": "Unit Id",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "ID of the project this subtitle belongs to.",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "timeline_version": {
+      "description": "Timeline version this subtitle is synchronized with.",
+      "minimum": 1,
+      "title": "Timeline Version",
+      "type": "integer"
+    },
+    "source_word_ids": {
+      "description": "Immutable list of TranscriptWord IDs referencing exact audio source words.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Source Word Ids",
+      "type": "array"
+    },
+    "start_ms": {
+      "description": "Start timestamp in milliseconds.",
+      "minimum": 0,
+      "title": "Start Ms",
+      "type": "integer"
+    },
+    "end_ms": {
+      "description": "End timestamp in milliseconds.",
+      "minimum": 0,
+      "title": "End Ms",
+      "type": "integer"
+    },
+    "source_text": {
+      "description": "Immutable literal text exactly matching the underlying ASR transcript words.",
+      "title": "Source Text",
+      "type": "string"
+    },
+    "normalized_text": {
+      "description": "Cleaned text (e.g., filler words removed, standard grammar applied).",
+      "title": "Normalized Text",
+      "type": "string"
+    },
+    "display_text": {
+      "description": "Editorial text optimized for reading speed and visual display on screen.",
+      "title": "Display Text",
+      "type": "string"
+    },
+    "canonical_meaning": {
+      "description": "Semantic fingerprint used to verify meaning preservation.",
+      "title": "Canonical Meaning",
+      "type": "string"
+    },
+    "semantic_risk": {
+      "$ref": "#/$defs/SemanticRisk",
+      "default": "LOW",
+      "description": "Current semantic risk level comparing display_text against source_text."
+    },
+    "changes": {
+      "description": "Chronological audit trail of all modifications made to display_text.",
+      "items": {
+        "$ref": "#/$defs/SubtitleChange"
+      },
+      "title": "Changes",
+      "type": "array"
+    },
+    "approvals": {
+      "description": "List of formal QA or human approvals granted for this unit.",
+      "items": {
+        "$ref": "#/$defs/SubtitleApproval"
+      },
+      "title": "Approvals",
+      "type": "array"
+    }
+  },
+  "required": [
+    "unit_id",
+    "project_id",
+    "timeline_version",
+    "source_word_ids",
+    "start_ms",
+    "end_ms",
+    "source_text",
+    "normalized_text",
+    "display_text",
+    "canonical_meaning"
+  ],
+  "title": "SubtitleUnit",
+  "type": "object"
+}

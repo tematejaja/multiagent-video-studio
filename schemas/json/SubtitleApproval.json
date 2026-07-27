@@ -1,0 +1,58 @@
+{
+  "$defs": {
+    "SemanticRisk": {
+      "description": "Semantic risk levels for editorial proposals and subtitle edits per ADR 0004.",
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "title": "SemanticRisk",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Record of formal approval granted to a SubtitleUnit.",
+  "properties": {
+    "approval_id": {
+      "description": "Unique ID for this approval record.",
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "approver": {
+      "description": "Identifier of the validator or human reviewer granting approval.",
+      "title": "Approver",
+      "type": "string"
+    },
+    "approved_at": {
+      "description": "ISO 8601 timestamp of approval.",
+      "title": "Approved At",
+      "type": "string"
+    },
+    "risk_level_approved": {
+      "$ref": "#/$defs/SemanticRisk",
+      "description": "The semantic risk level that was approved."
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional reviewer notes or comments.",
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "approval_id",
+    "approver",
+    "approved_at",
+    "risk_level_approved"
+  ],
+  "title": "SubtitleApproval",
+  "type": "object"
+}

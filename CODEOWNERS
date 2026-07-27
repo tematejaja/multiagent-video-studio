@@ -1,0 +1,20 @@
+# Propietarios por defecto
+* @GITHUB_OWNER
+
+# Arquitectura y decisiones
+docs/decisions/ @GITHUB_OWNER
+docs/architecture.md @GITHUB_OWNER
+
+# Dominio y contratos
+domain/ @GITHUB_OWNER
+schemas/ @GITHUB_OWNER
+
+# Timeline (cambios críticos)
+timeline/ @GITHUB_OWNER
+
+# Subtítulos (cambios críticos)
+subtitles/ @GITHUB_OWNER
+
+# Seguridad
+SECURITY.md @GITHUB_OWNER
+policies/ @GITHUB_OWNER

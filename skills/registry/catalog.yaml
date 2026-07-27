@@ -1,0 +1,310 @@
+# Registro Oficial de Skills Upstream (Skill Registry Catalog)
+# Cumple con ADR 0003: Consumo de Skills Oficiales mediante Adapters Propios.
+# Ningún skill upstream puede invocarse directamente o modificar el timeline/subtítulos oficiales.
+# Todos los skills requieren un adapter propio delgado (adapter_required: true).
+
+version: "1.0"
+updated_at: "2026-07-26"
+
+skills:
+  # ==========================================
+  # VIDEO USE & MEDIA SUITE
+  # ==========================================
+  - id: "video-understand"
+    name: "Video Understand"
+    category: "analysis"
+    upstream_owner: "Anthropic / Claude Code Community"
+    repository_url: "https://github.com/anthropics/skills/tree/main/video-understand"
+    selected_version_or_commit: "v1.0.0-pinned"
+    license: "MIT"
+    adapter_required: true
+    adapter_id: "video-use-adapter"
+    capabilities:
+      - "Extracción local de fotogramas vía ffmpeg (modos: scene, keyframe, interval)"
+      - "Transcripción local de audio vía OpenAI Whisper (offline)"
+      - "Generación de metadatos estructurados en JSON (duración, resolución, timestamps)"
+    limitations:
+      - "No procesa URLs remotas directamente (requiere proxy local)"
+      - "No realiza razonamiento visual multimodal directo (sólo extrae imágenes)"
+      - "No realiza edición ni modificación de medios"
+    security_considerations:
+      - "Ejecución de subprocesos locales (python3, ffmpeg); requiere sanitización estricta de paths"
+      - "Operación 100% offline sin fuga de tokens o claves API"
+    routing_rules:
+      primary_use_case: "Ingesta de video, análisis inicial de contenido, inspección visual por keyframes y transcripción ASR de respaldo."
+
+  - id: "video-edit"
+    name: "Video Edit"
+    category: "processing"
+    upstream_owner: "Anthropic / Claude Code Community"
+    repository_url: "https://github.com/anthropics/skills/tree/main/video-edit"
+    selected_version_or_commit: "v1.0.0-pinned"
+    license: "MIT"
+    adapter_required: true
+    adapter_id: "video-use-adapter"
+    capabilities:
+      - "Corte y trim de clips por timestamps (re-encode o copy)"
+      - "Concatenación de múltiples clips"
+      - "Redimensionamiento y padding para ratios estándar (9:16, 16:9, 1:1, 4:5)"
+      - "Extracción y reemplazo de pistas de audio"
+      - "Compresión con control de calidad CRF o bitrate objetivo"
+    limitations:
+      - "Sólo CLI (sin interfaz gráfica ni timeline interactivo)"
+      - "Stream copy (-c copy) no puede aplicar filtros ni cambiar aspect ratio"
+    security_considerations:
+      - "Ejecución directa de binarios ffmpeg/ffprobe; peligro de inyección de comandos si no se validan argumentos"
+      - "Uso de flag -y por defecto (sobrescritura sin confirmación); el adapter debe aislar carpetas de salida"
+    routing_rules:
+      primary_use_case: "Operaciones deterministas de workers: generación de proxies, cortes rápidos y normalización de medios."
+
+  - id: "video-download"
+    name: "Video Download"
+    category: "ingest"
+    upstream_owner: "Anthropic / Claude Code Community"
+    repository_url: "https://github.com/anthropics/skills/tree/main/video-download"
+    selected_version_or_commit: "v1.0.0-pinned"
+    license: "MIT"
+    adapter_required: true
+    adapter_id: "video-use-adapter"
+    capabilities:
+      - "Descarga de video y audio desde YouTube y más de 1000 sitios vía yt-dlp"
+      - "Selección de calidad y extracción de audio (MP3, M4A)"
+      - "Descarga o extracción de subtítulos (SRT, VTT)"
+      - "Extracción de metadatos en JSON sin descargar archivo (-dump-json)"
+    limitations:
+      - "No puede evadir paywalls o DRM"
+      - "Requiere conectividad a internet y yt-dlp actualizado"
+    security_considerations:
+      - "Descarga de contenido externo no confiable; requiere escaneo posterior y aislamiento en zona de ingesta"
+      - "Sanitización estricta de URLs pasadas al subproceso CLI"
+    routing_rules:
+      primary_use_case: "Ingesta externa de videos o referencias cuando se proporciona una URL pública en el brief."
+
+  - id: "media-use"
+    name: "Media Use (Agent Media OS)"
+    category: "asset_management"
+    upstream_owner: "Agent Media OS Community"
+    repository_url: "https://github.com/agent-media-os/media-use"
+    selected_version_or_commit: "v0.2.1-pinned"
+    license: "MIT"
+    adapter_required: true
+    adapter_id: "media-use-adapter"
+    capabilities:
+      - "Resolución de activos multimedia (bgm, sfx, image, icon) hacia archivos locales inmutables"
+      - "Búsqueda en caché local, caché global y catálogos de proveedores (HeyGen)"
+      - "Registro determinista en manifiesto del proyecto (.media/manifest.jsonl)"
+    limitations:
+      - "No edita ni procesa medios (delega en ffmpeg)"
+      - "Búsqueda en catálogo externo requiere API keys válidas"
+    security_considerations:
+      - "Acceso a sistema de archivos (.media/ y ~/.media/); el adapter debe evitar path traversal fuera del workspace"
+      - "Manejo de claves API de terceros (HEYGEN_API_KEY)"
+    routing_rules:
+      primary_use_case: "Resolución y adopción de recursos de audio secundario (música de fondo, efectos de sonido) e iconos visuales."
+
+  # ==========================================
+  # HYPERFRAMES SUITE
+  # ==========================================
+  - id: "hyperframes-core"
+    name: "HyperFrames Core"
+    category: "composition_2d"
+    upstream_owner: "HyperFrames Project"
+    repository_url: "https://github.com/hyperframes/core"
+    selected_version_or_commit: "v1.2.0-pinned"
+    license: "MIT"
+    adapter_required: true
+    adapter_id: "hyperframes-adapter"
+    capabilities:
+      - "Renderizado determinista de composiciones 2D basadas en HTML/CSS/GSAP"
+      - "Soporte para layouts full-screen, sub-composiciones (<template>) y clips sincronizados"
+      - "Validación estricta de determinismo (sin relojes en tiempo de render, sin Math.random no sembrado)"
+      - "Integración con hyperframes-cli para inspección, snapshot y render a MP4"
+    limitations:
+      - "No puede modificar el display_text ni el estado editorial de los subtítulos"
+      - "No soporta transiciones 3D complejas ni lógica de variables dinámicas no deterministas"
+      - "Prohibido animar display o visibility en CSS"
+    security_considerations:
+      - "Aislamiento estricto de red en tiempo de render (prohibido fetch/XHR)"
+      - "Sanitización de IDs en el DOM para evitar colisiones en sub-composiciones"
+    routing_rules:
+      primary_use_case: "Gráficos 2D estáticos o de movimiento simple: subtítulos quemados (captions), lower thirds, tarjetas de título, overlays y CTAs."
+
+  - id: "hyperframes-creative"
+    name: "HyperFrames Creative"
+    category: "design_spec"
+    upstream_owner: "HyperFrames Project"
+    repository_url: "https://github.com/hyperframes/creative"
+    selected_version_or_commit: "v1.1.0-pinned"
+    license: "MIT"
+    adapter_required: true
+    adapter_id: "hyperframes-adapter"
+    capabilities:
+      - "Resolución de especificaciones de diseño (design.md / frame.md) con tokens YAML"
+      - "Planificación de ritmo visual (beat direction) y densidad de elementos para video"
+      - "Mapeo de visuales reactivos al audio mediante bandas de frecuencia precalculadas"
+      - "Paletas de color y tipografías preconfiguradas para evitar aspecto genérico"
+    limitations:
+      - "No implementa animaciones directamente (delega en hyperframes-core)"
+      - "No puede violar las reglas de inmutabilidad de textos de la capa editorial"
+    security_considerations:
+      - "Ejecución local de scripts JS/Python de evaluación de contraste y extracción de audio"
+      - "Validación de tokens de diseño para prevenir inyección de estilos maliciosos"
+    routing_rules:
+      primary_use_case: "Asistencia al Agente Diseñador Visual para seleccionar paletas, fuentes y layouts coherentes antes del renderizado."
+
+  # ==========================================
+  # REMOTION SUITE
+  # ==========================================
+  - id: "remotion"
+    name: "Remotion Patterns"
+    category: "composition_react"
+    upstream_owner: "Remotion / Jonathan Burger"
+    repository_url: "https://github.com/remotion-dev/remotion"
+    selected_version_or_commit: "v4.0.0-pinned"
+    license: "Remotion Commercial License (Free for individuals / Open Source, Paid for Commercial Entities)"
+    adapter_required: true
+    adapter_id: "remotion-adapter"
+    capabilities:
+      - "Composiciones de video programáticas y orientadas a datos usando React y TypeScript"
+      - "Componentes reutilizables avanzados: SplitScreen, NarratorPiP, AnimatedBackground, LogoWatermark"
+      - "Transiciones personalizadas (@remotion/transitions): glitch, rgbSplit, zoomBlur, lightLeak"
+      - "Sincronización milimétrica basada en cuadros (frames) con useCurrentFrame() e interpolate()"
+    limitations:
+      - "Requiere licencia comercial para empresas que superen los límites gratuitos de Remotion"
+      - "No se pueden usar transiciones CSS estándar ni utilidades de animación de Tailwind (parpadeo de render)"
+    security_considerations:
+      - "Evaluación de código TypeScript/React en entorno Node; aislamiento de dependencias npm"
+      - "Validación de props de entrada mediante esquemas Zod para evitar inyección de datos"
+    routing_rules:
+      primary_use_case: "Composiciones paramétricas complejas, series de plantillas orientadas a datos, pantallas divididas dinámicas y variantes multilingües."
+
+  - id: "remotion-render"
+    name: "Remotion Render CLI"
+    category: "rendering"
+    upstream_owner: "Remotion"
+    repository_url: "https://github.com/remotion-dev/remotion"
+    selected_version_or_commit: "v4.0.0-pinned"
+    license: "Remotion Commercial License"
+    adapter_required: true
+    adapter_id: "remotion-adapter"
+    capabilities:
+      - "Renderizado determinista de composiciones de Remotion hacia archivos MP4, WebM o ProRes"
+      - "Extracción de fotogramas estáticos (stills) en PNG o JPEG para validación visual o miniaturas"
+      - "Soporte para videos con canal alpha (transparencia)"
+    limitations:
+      - "Alta demanda computacional (CPU/RAM); requiere límites de concurrencia en los workers"
+      - "Sólo renderiza composiciones previamente registradas en Remotion"
+    security_considerations:
+      - "Control de recursos del sistema para prevenir ataques de denegación de servicio local (DoS)"
+      - "Escritura restringida a directorios de salida designados para cada proyecto"
+    routing_rules:
+      primary_use_case: "Ejecución determinista del Render Worker para producir los artefactos visuales basados en Remotion."
+
+  - id: "remotion-captions"
+    name: "Remotion Captions"
+    category: "subtitles_render"
+    upstream_owner: "Remotion"
+    repository_url: "https://github.com/remotion-dev/remotion"
+    selected_version_or_commit: "v4.0.0-pinned"
+    license: "Remotion Commercial License"
+    adapter_required: true
+    adapter_id: "remotion-adapter"
+    capabilities:
+      - "Renderizado visual de subtítulos sincronizados basados en contratos JSON (Caption[])"
+      - "Importación y conversión de archivos SRT a estructuras deterministas"
+      - "Animación por palabra y estilos dinámicos (resaltado de palabra activa)"
+    limitations:
+      - "No tiene autoridad para modificar el texto (sólo consume display_text del Subtitle Authority Service)"
+      - "Depende de timestamps exactos en milisegundos (startMs, endMs)"
+    security_considerations:
+      - "Sanitización obligatoria del texto de subtítulos antes de pasarse a componentes React para evitar XSS/inyección DOM"
+    routing_rules:
+      primary_use_case: "Renderizado de subtítulos estilizados cuando se opta por el motor Remotion en lugar de HyperFrames."
+
+  - id: "remotion-markup"
+    name: "Remotion Markup Guidelines"
+    category: "guidance"
+    upstream_owner: "Remotion"
+    repository_url: "https://github.com/remotion-dev/remotion"
+    selected_version_or_commit: "v4.0.0-pinned"
+    license: "Remotion Commercial License"
+    adapter_required: true
+    adapter_id: "remotion-adapter"
+    capabilities:
+      - "Patrones oficiales para estructurar marcas React en Remotion (AbsoluteFill, Sequence, Video, Audio)"
+      - "Uso seguro de staticFile() para referencias de activos inmutables"
+      - "Exposición de variables interactivas para Remotion Studio (<Interactive.Div>)"
+    limitations:
+      - "Es un skill de conocimiento/patrones; no ejecuta binarios por sí mismo"
+    security_considerations:
+      - "Asegurar que todas las referencias a medios externos pasadas a <Video> o <Img> cumplan con la lista blanca de dominios"
+    routing_rules:
+      primary_use_case: "Guía de referencia normativa para el Agente Diseñador Visual al generar código TSX para Remotion."
+
+  # ==========================================
+  # SUPPORT & AUDIO SKILLS
+  # ==========================================
+  - id: "ffmpeg-skill"
+    name: "FFmpeg Media Toolkit"
+    category: "processing"
+    upstream_owner: "FFmpeg / Community"
+    repository_url: "https://ffmpeg.org"
+    selected_version_or_commit: "v7.0.0-pinned"
+    license: "LGPL/GPL"
+    adapter_required: true
+    adapter_id: "ffmpeg-adapter"
+    capabilities:
+      - "Conversión de formatos, normalización de audio/video y resampleo"
+      - "Inspección profunda de streams con ffprobe"
+      - "Ajuste de velocidad, filtros de recorte, letterboxing y concatenación segura"
+    limitations:
+      - "Herramienta determinista pura; no toma decisiones editoriales ni de diseño"
+    security_considerations:
+      - "Prohibido el uso de shell=True en Python; ejecución estricta mediante listas de argumentos [cmd, arg1, arg2]"
+      - "Prohibido permitir filtros FFmpeg suministrados directamente por usuarios o agentes sin validación previa"
+    routing_rules:
+      primary_use_case: "Núcleo determinista universal de procesamiento de medios en workers (ingesta, normalización, audio mix, acabado)."
+
+  - id: "speech-to-text"
+    name: "ElevenLabs Speech-to-Text (Scribe v2)"
+    category: "transcription"
+    upstream_owner: "ElevenLabs"
+    repository_url: "https://elevenlabs.io/docs/api-reference/speech-to-text"
+    selected_version_or_commit: "v2.0.0-pinned"
+    license: "Commercial API"
+    adapter_required: true
+    adapter_id: "asr-adapter"
+    capabilities:
+      - "Transcripción ASR de alta precisión en 90+ idiomas con Scribe v2"
+      - "Timestamps a nivel de palabra con clasificación (word, spacing, audio_event)"
+      - "Diarización de hablantes y soporte para hasta 100 keyterms (vocabulario técnico/nombres)"
+    limitations:
+      - "Requiere conectividad a internet y API key válida"
+      - "Límite de 3 GB o 10 horas por solicitud"
+    security_considerations:
+      - "La clave ELEVENLABS_API_KEY nunca debe enviarse a clientes web ni registrarse en trazas o logs"
+      - "Los archivos de audio subidos deben eliminarse del servidor remoto o regirse por políticas de privacidad del proveedor"
+    routing_rules:
+      primary_use_case: "Proveedor ASR oficial para la generación del Transcript inmutable durante la fase de ingesta."
+
+  - id: "elevenlabs-audio"
+    name: "ElevenLabs Audio Suite"
+    category: "audio_synthesis"
+    upstream_owner: "ElevenLabs"
+    repository_url: "https://elevenlabs.io"
+    selected_version_or_commit: "v2.5.0-pinned"
+    license: "Commercial API"
+    adapter_required: true
+    adapter_id: "audio-adapter"
+    capabilities:
+      - "Síntesis de voz (TTS) con control de estabilidad, similitud y estilo"
+      - "Generación de efectos de sonido (SFX) a partir de descripciones de texto (hasta 22s)"
+      - "Generación de pistas instrumentales y música de fondo (hasta 5 minutos)"
+    limitations:
+      - "Servicio cloud de pago; requiere control estricto en el Policy Engine para no exceder presupuestos"
+      - "Prohibido en MVP la clonación de voz de terceros sin verificación manual de derechos"
+    security_considerations:
+      - "Gestión segura de ELEVENLABS_API_KEY en variables de entorno"
+      - "Control de acceso para evitar abusos de facturación"
+    routing_rules:
+      primary_use_case: "Generación de voz en off sintética (opcional), efectos de sonido a medida y música de fondo para el Agente Diseñador de Audio."

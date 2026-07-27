@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "description": "Represents the evaluation result of a single quality metric.",
+  "properties": {
+    "metric_name": {
+      "description": "Name of the evaluated metric (e.g., 'loudness_lufs', 'spelling').",
+      "title": "Metric Name",
+      "type": "string"
+    },
+    "category": {
+      "description": "Level or category of the quality assessment.",
+      "enum": [
+        "technical",
+        "semantic",
+        "linguistic",
+        "perceptual"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "passed": {
+      "description": "True if the metric met the required standards/thresholds.",
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "measured_value": {
+      "anyOf": [
+        {},
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Actual value measured during inspection.",
+      "title": "Measured Value"
+    },
+    "threshold_value": {
+      "anyOf": [
+        {},
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Target threshold or specification limit.",
+      "title": "Threshold Value"
+    },
+    "message": {
+      "description": "Descriptive explanation of the assessment result.",
+      "title": "Message",
+      "type": "string"
+    }
+  },
+  "required": [
+    "metric_name",
+    "category",
+    "passed",
+    "message"
+  ],
+  "title": "QAResult",
+  "type": "object"
+}
