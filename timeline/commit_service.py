@@ -170,13 +170,33 @@ class TimelineCommitService:
                 clip_name = str(op.parameters.get("clip_name", f"clip_{op.op_id}"))
                 media_uri = str(op.parameters.get("media_uri", "file:///placeholder.mp4"))
                 duration_ms = op.end_ms - op.start_ms
+                source_start_ms = op.parameters.get("source_start_ms", 0)
+                render_metadata = op.parameters.get("mavs_render")
+                if not isinstance(source_start_ms, int) or source_start_ms < 0:
+                    raise InvalidOperationError(
+                        op_id=op.op_id,
+                        operation_type=op.operation_type,
+                        target_track=op.target_track,
+                        reason=(
+                            "source_start_ms must be a non-negative integer "
+                            "for insert operations."
+                        ),
+                    )
+                if render_metadata is not None and not isinstance(render_metadata, dict):
+                    raise InvalidOperationError(
+                        op_id=op.op_id,
+                        operation_type=op.operation_type,
+                        target_track=op.target_track,
+                        reason="mavs_render must be an object when provided.",
+                    )
                 OTIOAdapter.add_clip_to_track(
                     timeline=timeline,
                     track_name=op.target_track,
                     clip_name=clip_name,
                     media_uri=media_uri,
-                    start_ms=op.start_ms,
+                    start_ms=source_start_ms,
                     duration_ms=duration_ms,
+                    metadata=render_metadata,
                 )
             elif op.operation_type == "remove":
                 clip_index = op.parameters.get("clip_index")

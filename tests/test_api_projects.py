@@ -1,11 +1,17 @@
 """Unit and end-to-end API tests for projects, media ingestion, subtitles, and QA."""
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
 from apps.api.main import app
+from apps.api.routes.projects import _resolve_production_timeline
 from apps.api.state import ProjectStore
 from domain.common import ReasonCode
+from domain.production import ProductionAssetInput, ProductionClip, ProductionJob
+from timeline.commit_service import TimelineCommitService
+from workflows.production_pipeline import ProductionPipeline
 
 client = TestClient(app)
 
@@ -34,8 +40,8 @@ def test_create_project_and_get_project() -> None:
     assert get_response.json()["project_id"] == project_id
 
 
-def test_ingest_media() -> None:
-    """Test simulating media ingestion into a project."""
+def test_ingest_media_rejects_missing_source() -> None:
+    """The API must not fabricate an asset when the requested source is absent."""
     create_res = client.post("/api/v1/projects", json={"title": "Media Project"})
     project_id = create_res.json()["project_id"]
 
@@ -43,11 +49,8 @@ def test_ingest_media() -> None:
         f"/api/v1/projects/{project_id}/ingest",
         json={"file_uri": "file:///tmp/dummy_video.mp4", "original_filename": "test.mp4"},
     )
-    assert ingest_res.status_code == 200
-    asset_data = ingest_res.json()
-    assert asset_data["project_id"] == project_id
-    assert len(asset_data["sha256_hash"]) == 64
-    assert asset_data["technical_metadata"]["width"] == 1920
+    assert ingest_res.status_code == 422
+    assert "does not exist" in ingest_res.json()["detail"]
 
 
 def test_commit_proposal() -> None:
@@ -121,20 +124,42 @@ def test_edit_subtitle_valid_and_gate_7_rejection() -> None:
     assert "Semantic Quality Gate 7 rejection" in invalid_res.json()["detail"]
 
 
-def test_get_qa_assessment_and_render() -> None:
-    """Test running QA assessment and requesting master render."""
+def test_reject_qa_and_render_without_a_real_production() -> None:
+    """The API must not fabricate QA or a render for an empty timeline."""
     create_res = client.post("/api/v1/projects", json={"title": "Render Project"})
     project_id = create_res.json()["project_id"]
 
     qa_res = client.get(f"/api/v1/projects/{project_id}/qa")
-    assert qa_res.status_code == 200
-    assert "overall_passed" in qa_res.json()
+    assert qa_res.status_code == 409
+    assert "No verified production render" in qa_res.json()["detail"]
 
     render_res = client.post(f"/api/v1/projects/{project_id}/render", json={})
-    assert render_res.status_code == 200
-    render_data = render_res.json()
-    assert render_data["status"] == "completed"
-    assert render_data["output_uri"].endswith("_master.mp4")
+    assert render_res.status_code == 409
+    assert "renderable committed production plan" in render_res.json()["detail"]
+
+
+def test_api_resolves_worker_production_from_shared_otio_store(tmp_path: Path) -> None:
+    """A production made by the worker must be usable without in-memory API project state."""
+    storage_root = tmp_path / "shared-runtime"
+    source = tmp_path / "plan.jpg"
+    source.write_bytes(b"image source")
+    job = ProductionJob(
+        project_id="worker-production",
+        title="Worker production",
+        assets=[ProductionAssetInput(asset_key="plan", source_path=str(source), kind="image")],
+        clips=[ProductionClip(asset_key="plan", duration_ms=1_000, use_source_audio=False)],
+        user_brief="Approved production job.",
+        transition_ms=0,
+    )
+    pipeline = ProductionPipeline(storage_root=storage_root)
+    pipeline._prepare_committed_production(TimelineCommitService(storage_root), job)
+    ProjectStore.setup(storage_root)
+
+    resolved_job, _, latest, timeline = _resolve_production_timeline(job.project_id)
+
+    assert resolved_job.contract_sha256() == job.contract_sha256()
+    assert latest.version_id == 2
+    assert len(timeline.tracks[0]) == 1
 
 
 def test_serve_ui() -> None:

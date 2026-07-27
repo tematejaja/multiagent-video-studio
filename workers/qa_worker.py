@@ -424,8 +424,11 @@ class QAWorker:
             )
             human_review_required = not overall_passed or semantic_failed
 
+            evaluated_categories = ", ".join(
+                sorted({result.category for result in all_results})
+            )
             summary = (
-                "All quality checks passed successfully across all 4 assessment levels."
+                f"All quality checks passed for evaluated categories: {evaluated_categories}."
                 if overall_passed
                 else "Quality checks failed or high semantic risk detected. Review required."
             )

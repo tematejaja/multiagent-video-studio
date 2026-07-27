@@ -13,6 +13,7 @@ from temporalio.worker import Worker
 from domain import MediaTechnicalMetadata
 from timeline.commit_service import TimelineCommitService
 from workers.ffprobe_inspector import FFprobeInspector
+from workers.production_renderer import ProductionRenderer, RenderedArtifact
 from workers.proxy_worker import ProxyWorker
 from workflows import (
     ApprovalSignal,
@@ -48,6 +49,26 @@ def mock_workers(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(FFprobeInspector, "inspect", mock_inspect)
     monkeypatch.setattr(ProxyWorker, "generate_proxy", mock_proxy)
+
+    def mock_render(self: ProductionRenderer, **kwargs: Any) -> RenderedArtifact:
+        output = (
+            self.storage_root
+            / str(kwargs["project_id"])
+            / "renders"
+            / f"master_v{kwargs['timeline_version']}.mp4"
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"verified-render-placeholder")
+        return RenderedArtifact(
+            output_path=output,
+            duration_ms=5_000,
+            width=1080,
+            height=1920,
+            fps=30.0,
+            audio_present=True,
+        )
+
+    monkeypatch.setattr(ProductionRenderer, "render", mock_render)
 
 
 @pytest.mark.asyncio

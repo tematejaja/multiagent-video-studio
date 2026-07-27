@@ -88,6 +88,7 @@ class OTIOAdapter:
         media_uri: str,
         start_ms: int,
         duration_ms: int,
+        metadata: dict[str, Any] | None = None,
     ) -> Any:
         """Add a media clip with external reference and timing to the specified track."""
         track = cls.get_track_by_name(timeline, track_name)
@@ -112,6 +113,8 @@ class OTIOAdapter:
 
         ref = otio.schema.ExternalReference(target_url=media_uri, available_range=time_range)
         clip = otio.schema.Clip(name=clip_name, media_reference=ref, source_range=time_range)
+        if metadata:
+            clip.metadata["mavs_render"] = metadata
         track.append(clip)
         return clip
 

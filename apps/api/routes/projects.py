@@ -1,6 +1,5 @@
 """API routes for projects, media ingestion, editorial proposals, subtitles, and QA."""
 
-import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -11,16 +10,59 @@ from pydantic import BaseModel, Field
 from apps.api.state import ProjectStore
 from domain.common import JobStatus, ReasonCode
 from domain.editorial import EditorialProposal
-from domain.media import MediaTechnicalMetadata, VideoAsset
+from domain.media import VideoAsset
+from domain.production import ProductionJob
 from domain.project import Project, ProjectConfig
 from domain.qa import QAAssessment
 from domain.subtitles import SubtitleUnit
 from observability.audit import AuditTrail
 from subtitles.authority_service import SubtitleAuthorityService
+from timeline.commit_service import TimelineCommitService
+from timeline.exceptions import TimelineNotFoundError
+from workers.audio_worker import AudioWorker
+from workers.exceptions import WorkerError
 from workers.ingest_service import AssetIngestService
+from workers.production_renderer import ProductionRenderer
 from workers.qa_worker import QAWorker
+from workflows.production_pipeline import ProductionPipeline
 
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
+
+
+def _load_approved_production_job(project_id: str) -> ProductionJob:
+    """Load the immutable production contract used for a real project render."""
+    job_path = ProjectStore._storage_root / project_id / "production_job.json"
+    if not job_path.is_file():
+        raise WorkerError("Project has no approved production contract.")
+    try:
+        job = ProductionJob.model_validate_json(job_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise WorkerError(f"Approved production contract is unreadable: {exc}") from exc
+    if job.project_id != project_id:
+        raise WorkerError("Approved production contract belongs to a different project.")
+    return job
+
+
+def _validate_timeline_contract(timeline: Any, job: ProductionJob) -> None:
+    """Reject an API re-render unless the full OTIO plan matches the approved job."""
+    pipeline = ProductionPipeline(storage_root=ProjectStore._storage_root)
+    assets = pipeline.load_committed_assets(job)
+    pipeline.validate_committed_plan(timeline, job, assets)
+
+
+def _resolve_production_timeline(
+    project_id: str,
+) -> tuple[ProductionJob, TimelineCommitService, Any, Any]:
+    """Resolve an approved production from the shared OTIO store, not API memory."""
+    job = _load_approved_production_job(project_id)
+    service = TimelineCommitService(storage_root=ProjectStore._storage_root)
+    try:
+        latest = service.get_latest_version(project_id)
+    except TimelineNotFoundError as exc:
+        raise WorkerError("Approved production timeline is unavailable.") from exc
+    timeline = service.get_otio_timeline(project_id, latest.version_id)
+    _validate_timeline_contract(timeline, job)
+    return job, service, latest, timeline
 
 
 class CreateProjectRequest(BaseModel):
@@ -96,36 +138,17 @@ async def ingest_media(project_id: str, request: IngestMediaRequest) -> VideoAss
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
 
     file_path = Path(request.file_uri.replace("file://", ""))
-    if file_path.exists() and file_path.is_file():
-        asset = AssetIngestService.ingest_asset(
-            original_path=file_path,
-            project_id=project_id,
-            storage_root=ProjectStore._storage_root,
-            generate_proxy=False,
+    if not file_path.exists() or not file_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Media source does not exist: {file_path}",
         )
-    else:
-        # Generate deterministic simulated asset for testing/UI demos without multi-MB files
-        dummy_hash = "a" * 64
-        asset = VideoAsset(
-            asset_id=str(uuid.uuid4()),
-            project_id=project_id,
-            original_filename=request.original_filename,
-            sha256_hash=dummy_hash,
-            storage_uri=f"file:///studio/originals/{dummy_hash}.mp4",
-            proxy_uri=f"file:///studio/proxies/{dummy_hash}_proxy.mp4",
-            technical_metadata=MediaTechnicalMetadata(
-                duration_ms=60000,
-                width=1920,
-                height=1080,
-                fps=29.97,
-                video_codec="h264",
-                audio_codec="aac",
-                audio_sample_rate=48000,
-                audio_channels=2,
-                loudness_integrated_lufs=-14.0,
-                true_peak_dbfs=-1.5,
-            ),
-        )
+    asset = AssetIngestService.ingest_asset(
+        original_path=file_path,
+        project_id=project_id,
+        storage_root=ProjectStore._storage_root,
+        generate_proxy=False,
+    )
 
     project.asset_ids.append(asset.asset_id)
     project.status = JobStatus.RUNNING
@@ -225,55 +248,103 @@ async def edit_subtitle(project_id: str, request: SubtitleEditRequest) -> Subtit
 @router.get("/{project_id}/qa", response_model=QAAssessment)
 async def get_qa_assessment(
     project_id: str,
-    source_text: str = "Texto original de prueba.",
-    display_text: str = "Texto original de prueba.",
 ) -> QAAssessment:
-    """Run full blind multi-level QA assessment on the project."""
+    """Run artifact-bound technical QA; subtitle QA uses SubtitleAuthorityService separately."""
     project = ProjectStore.get_project(project_id)
-    if not project:
+    job_path = ProjectStore._storage_root / project_id / "production_job.json"
+    if not project and not job_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
+    try:
+        _, _, latest, _ = _resolve_production_timeline(project_id)
+    except WorkerError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"No verified production render is available for QA: {exc}",
+        ) from exc
+
+    output_path = (
+        ProjectStore._storage_root
+        / project_id
+        / "renders"
+        / f"master_v{latest.version_id}.mp4"
+    )
+    if not output_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No verified production render is available for QA.",
+        )
+
+    renderer = ProductionRenderer(storage_root=ProjectStore._storage_root)
+    artifact = renderer.inspect_output(output_path)
+    loudness = (
+        AudioWorker.analyze_loudness(output_path)
+        if artifact.audio_present
+        else None
+    )
 
     assessment = QAWorker.run_full_assessment(
         project_id=project_id,
-        timeline_version=project.active_timeline_version,
-        target_artifact_uri=f"file:///studio/renders/{project_id}_v{project.active_timeline_version}.mp4",
-        source_text=source_text,
-        display_text=display_text,
-        width=1920,
-        height=1080,
+        timeline_version=latest.version_id,
+        target_artifact_uri=artifact.output_path.resolve().as_uri(),
+        width=artifact.width,
+        height=artifact.height,
         codec="h264",
-        loudness_lufs=-14.0,
-        true_peak_dbfs=-1.5,
+        loudness_lufs=loudness.integrated_lufs if loudness else None,
+        true_peak_dbfs=loudness.true_peak_dbfs if loudness else None,
     )
     return assessment
 
 
 @router.post("/{project_id}/render", response_model=RenderResponse)
-async def render_project(project_id: str, request: RenderRequest) -> RenderResponse:
-    """Request final rendering of the project timeline."""
+def render_project(project_id: str, request: RenderRequest) -> RenderResponse:
+    """Render the committed timeline, refusing projects without a production plan."""
     project = ProjectStore.get_project(project_id)
-    if not project:
+    job_path = ProjectStore._storage_root / project_id / "production_job.json"
+    if not project and not job_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found.")
 
-    project.status = JobStatus.COMPLETED
-    ProjectStore.update_project(project)
+    try:
+        job, _, latest, timeline = _resolve_production_timeline(project_id)
+        if request.target_resolution and request.target_resolution != job.target_resolution:
+            raise WorkerError("Render resolution must match the approved production contract.")
+        artifact = ProductionRenderer(storage_root=ProjectStore._storage_root).render(
+            project_id=project_id,
+            timeline=timeline,
+            timeline_version=latest.version_id,
+            target_resolution=job.target_resolution,
+            target_fps=job.target_fps,
+            transition_ms=job.transition_ms,
+        )
+    except WorkerError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Project does not have a renderable committed production plan: {exc}",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-    output_uri = (
-        f"file:///studio/renders/{project_id}_v{project.active_timeline_version}_master.mp4"
-    )
+    if project:
+        project.status = JobStatus.COMPLETED
+        project.active_timeline_version = latest.version_id
+        ProjectStore.update_project(project)
 
     AuditTrail.record(
-        project_id=project.project_id,
-        timeline_version=project.active_timeline_version,
+        project_id=project_id,
+        timeline_version=latest.version_id,
         actor="api",
         action_type="render_completed",
-        target_artifact_uri=output_uri,
-        state_payload={"status": "completed", "timestamp": datetime.now(UTC).isoformat()},
+        target_artifact_uri=artifact.output_path.resolve().as_uri(),
+        state_payload={
+            "status": "completed",
+            "timestamp": datetime.now(UTC).isoformat(),
+            "duration_ms": artifact.duration_ms,
+            "resolution": f"{artifact.width}x{artifact.height}",
+        },
     )
 
     return RenderResponse(
         status="completed",
         project_id=project_id,
-        timeline_version=project.active_timeline_version,
-        output_uri=output_uri,
+        timeline_version=latest.version_id,
+        output_uri=artifact.output_path.resolve().as_uri(),
     )

@@ -15,6 +15,14 @@ from domain.media import (
     MediaTechnicalMetadata,
     VideoAsset,
 )
+from domain.production import (
+    CropWindow,
+    FrameMode,
+    IngestedProductionAsset,
+    ProductionAssetInput,
+    ProductionClip,
+    ProductionJob,
+)
 from domain.project import (
     Project,
     ProjectConfig,
@@ -35,12 +43,18 @@ from domain.transcription import (
 
 __all__ = [
     "DomainBaseModel",
+    "CropWindow",
     "EditorialOperation",
     "EditorialProposal",
+    "FrameMode",
+    "IngestedProductionAsset",
     "JobStatus",
     "MediaTechnicalMetadata",
     "Project",
     "ProjectConfig",
+    "ProductionAssetInput",
+    "ProductionClip",
+    "ProductionJob",
     "QAAssessment",
     "QAResult",
     "ReasonCode",

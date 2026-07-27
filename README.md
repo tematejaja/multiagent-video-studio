@@ -39,6 +39,43 @@ docs/
 
 **Fase 0 — Contrato y Fundamentos**: Documentación arquitectónica y ADRs completados.
 
+## Producción real
+
+La ruta canónica de entrega es `ProductionPipeline`: ingesta inmutable de los originales,
+plan editorial del agente, commit OTIO, render FFmpeg, rótulos editoriales y QA. No genera
+archivos de demostración: una línea de tiempo sin metadatos de producción es rechazada por el
+worker y por la API de render.
+
+Para ejecutar un trabajo local, cree un JSON que valide contra `ProductionJob` y ejecute:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\run_production.py `
+  --job ruta\al\trabajo.json `
+  --storage-root runtime
+```
+
+El reintento de un trabajo ya comprometido vuelve a renderizar la misma versión OTIO solo si
+el plan y los activos inmutables siguen coincidiendo. Los originales, temporales, renders y
+trabajos locales viven en `runtime/` y no se publican en Git.
+
+Para el despliegue duradero, `docker compose up --build` inicia API, Temporal y el worker
+`mavs-production`, con el almacenamiento de producción compartido en el volumen `studio_runtime`.
+Una vez disponibles, despache el mismo contrato aprobado al workflow durable (no ejecute FFmpeg
+fuera del sistema):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\start_production_workflow.py `
+  --job ruta\al\trabajo.json `
+  --storage-root runtime `
+  --container-storage-root /workspace/runtime `
+  --temporal-address 127.0.0.1:7233
+```
+
+El comando copia los originales a `runtime/dispatch/` y ajusta el contrato para que el worker
+Docker los vea dentro de `/workspace/runtime`; no se montan carpetas personales como `Downloads`.
+Devuelve el `workflow_id` de Temporal. Reutilizar el mismo identificador evita iniciar otra
+ejecucion concurrente del mismo contrato.
+
 ### Preguntas Arquitectónicas Clave
 
 | # | Pregunta | Respuesta |

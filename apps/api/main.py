@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -20,7 +21,7 @@ app = FastAPI(
 app.include_router(projects.router)
 
 # Initialize project store storage on app startup
-ProjectStore.setup()
+ProjectStore.setup(Path(os.getenv("MAVS_STORAGE_ROOT", "runtime")))
 
 
 class HealthResponse(BaseModel):

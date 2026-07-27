@@ -68,6 +68,10 @@ services:
       - "8000:8000"
     env_file:
       - .env
+    environment:
+      MAVS_STORAGE_ROOT: /workspace/runtime
+    volumes:
+      - ./runtime:/workspace/runtime
     depends_on:
       postgres:
         condition: service_healthy
@@ -80,6 +84,20 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  worker:
+    build:
+      context: .
+    command: python -m apps.temporal_worker
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_TASK_QUEUE: mavs-production
+      MAVS_STORAGE_ROOT: /workspace/runtime
+    volumes:
+      - ./runtime:/workspace/runtime
+    depends_on:
+      temporal:
+        condition: service_healthy
 
 volumes:
   postgres_data:

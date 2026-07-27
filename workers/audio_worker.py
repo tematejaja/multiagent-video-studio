@@ -82,18 +82,20 @@ class AudioWorker:
             #   LRA:         6.2 LU
             # True peak:
             #   Peak:       -1.5 dBFS
-            i_match = re.search(r"I:\s+([-\d.]+)\s+LUFS", stderr_output)
-            lra_match = re.search(r"LRA:\s+([-\d.]+)\s+LU", stderr_output)
-            tp_match = re.search(r"Peak:\s+([-\d.]+)\s+dBFS", stderr_output)
-            sp_match = re.search(r"Sample peak:\s+([-\d.]+)\s+dBFS", stderr_output)
+            i_matches = re.findall(r"I:\s+([-\d.]+)\s+LUFS", stderr_output)
+            lra_matches = re.findall(r"LRA:\s+([-\d.]+)\s+LU", stderr_output)
+            tp_matches = re.findall(r"Peak:\s+([-\d.]+)\s+dBFS", stderr_output)
+            sp_matches = re.findall(r"Sample peak:\s+([-\d.]+)\s+dBFS", stderr_output)
 
-            if not (i_match and lra_match and tp_match):
+            if not (i_matches and lra_matches and tp_matches):
                 raise ValueError("Could not locate required EBU R128 metrics in output.")
 
-            integrated = float(i_match.group(1))
-            lra = float(lra_match.group(1))
-            true_peak = float(tp_match.group(1))
-            sample_peak = float(sp_match.group(1)) if sp_match else None
+            # FFmpeg emits periodic measurements followed by the final summary;
+            # only the final values describe the complete delivery artifact.
+            integrated = float(i_matches[-1])
+            lra = float(lra_matches[-1])
+            true_peak = float(tp_matches[-1])
+            sample_peak = float(sp_matches[-1]) if sp_matches else None
 
             return LoudnessMetrics(
                 integrated_lufs=integrated,

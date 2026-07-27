@@ -20,6 +20,7 @@ from workers.ffprobe_inspector import FFprobeInspector
 from workers.hash_service import HashService
 from workers.ingest_service import AssetIngestService
 from workers.normalization_worker import NormalizationWorker
+from workers.production_renderer import ProductionRenderer, RenderedArtifact
 from workers.proxy_worker import ProxyWorker
 from workers.qa_worker import QAWorker
 
@@ -38,8 +39,10 @@ __all__ = [
     "LoudnessMetrics",
     "NormalizationWorker",
     "ProxyWorker",
+    "ProductionRenderer",
     "QAInspectionError",
     "QAWorker",
+    "RenderedArtifact",
     "TimeoutError",
     "WorkerError",
 ]

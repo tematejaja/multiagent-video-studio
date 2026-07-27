@@ -54,6 +54,8 @@ tmp/
 scratch/
 .media/
 *.otio.bak
+runtime/
+edits/
 
 # Database
 *.db

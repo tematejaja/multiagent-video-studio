@@ -114,6 +114,13 @@ class VideoEditingWorkflow:
             "schedule_to_close_timeout": timedelta(minutes=5),
             "retry_policy": retry_policy,
         }
+        render_activity_opts: dict[str, Any] = {
+            "start_to_close_timeout": timedelta(minutes=15),
+            "schedule_to_close_timeout": timedelta(minutes=15),
+            # A timed-out FFmpeg process must not be retried concurrently.
+            # The immutable committed plan can be resumed with a new workflow.
+            "retry_policy": RetryPolicy(maximum_attempts=1),
+        }
 
         try:
             # Step 1: Ingesting
@@ -149,6 +156,7 @@ class VideoEditingWorkflow:
                     project_id=input_data.project_id,
                     base_timeline_version=self._timeline_version,
                     prompt="Initial rough cut pacing",
+                    asset=ingest_out.asset,
                 ),
                 **activity_opts,
             )
@@ -189,7 +197,7 @@ class VideoEditingWorkflow:
                     timeline_version=self._timeline_version,
                     storage_root=input_data.storage_root,
                 ),
-                **activity_opts,
+                **render_activity_opts,
             )
             self._state = "DELIVERED"
             self._last_checkpoint = f"Delivered: {render_out.output_uri}"
